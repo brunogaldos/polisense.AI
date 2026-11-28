@@ -177,7 +177,7 @@ export default function ScreeningGrid({ data, title }: { data: ScreeningMapData;
                 <li
                   key={step.label}
                   className={`rounded-2xl border p-5 md:p-6 transition-all duration-500 ${
-                    active ? 'border-accent/50 bg-surface' : 'border-transparent opacity-45'
+                    active ? 'border-accent/50 bg-surface' : 'border-transparent'
                   }`}
                 >
                   <p className="font-mono text-sm text-accent mb-2">{step.label}</p>

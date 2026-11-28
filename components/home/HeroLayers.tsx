@@ -1,14 +1,14 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import { useLanguage } from '@/lib/i18n/context'
 
 // The hero's isometric stack of map layers for a parcel in Hinwil, Switzerland: search area, infrastructure and
 // roads, road noise by day, homes, and the homes above 60 dB by day. At the top of the page it is a top-down 2D view
 // of the search area and the parcel, centred on the headline block; while the hero is pinned (HomePage) the page
-// scroll tilts it into the isometric view and lifts the layers apart. Phones and reduced motion get the finished
-// stack as a still. Data: public/data/hinwil-road-noise.json (see data/hinwil-road-noise.md).
+// scroll tilts it into the isometric view and lifts the layers apart. On phones the map pins after the headline;
+// reduced motion keeps the finished still. Data: public/data/hinwil-road-noise.json (see data/hinwil-road-noise.md).
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
@@ -301,20 +301,22 @@ function Stack({ d, labels, top }: { d: StackData; labels: string[]; top: StackD
 export default function HeroLayers({ alignRef }: { alignRef?: RefObject<HTMLElement | null> }) {
   const { t, language } = useLanguage()
   const reduce = useReducedMotion()
+  const figureRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<HTMLDivElement>(null)
   const markersRef = useRef<HTMLDivElement>(null)
   const [data, setData] = useState<StackData | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const { scrollY } = useScroll()
 
-  // Only wide screens without reduced motion load the data and draw the 3D scene; the others keep the still.
+  // The finished still is a fallback, not the loading frame of the flat-to-isometric animation.
   useEffect(() => {
-    if (reduce !== false || !window.matchMedia('(min-width: 1024px)').matches) return
+    if (reduce !== false) return
     let live = true
     fetch(`${basePath}/data/hinwil-road-noise.json`)
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error('Hero data unavailable'); return r.json() })
       .then((json: StackData) => live && setData(json))
-      .catch(() => {})
+      .catch(() => { if (live) setLoadError(true) })
     return () => {
       live = false
     }
@@ -329,17 +331,21 @@ export default function HeroLayers({ alignRef }: { alignRef?: RefObject<HTMLElem
   const apply = (p: number) => {
     const stage = stageRef.current
     const scene = sceneRef.current
-    if (!stage || !scene || !data) return
+    if (!stage || !scene || !data || reduce) return
     const box = stage.getBoundingClientRect()
+    const wide = window.matchMedia('(min-width: 1024px)').matches
     const s = S_BASE * Math.min(box.width / 768, box.height / 740)
+    // CSS scale() shrinks x and y only; shrink the depth too so the stack fits a phone.
+    const depthScale = wide ? 1 : Math.min(1, box.width / 768, box.height / 740)
     const tilt = smooth(0, 0.55, p)
     const lift = smooth(0.2, 0.9, p)
     const zoom = (s / U) * (ZOOM0 + (1 - ZOOM0) * smooth(0, 0.6, p))
     scene.style.transform = `rotateX(${RX * tilt}deg) rotateZ(${RZ * tilt}deg) scale(${zoom})`
     scene.style.left = `${CX0 + (CX - CX0) * tilt}%`
-    const text = alignRef?.current?.getBoundingClientRect()
+    const text = wide ? alignRef?.current?.getBoundingClientRect() : undefined
     const ty = text ? (text.top + text.bottom) / 2 - box.top : box.height * (CY / 100)
-    scene.style.top = `calc(${(ty * (1 - tilt)).toFixed(1)}px + ${(CY * tilt).toFixed(2)}%)`
+    const cy = wide ? CY : box.height < 360 ? 60 : 54
+    scene.style.top = `calc(${(ty * (1 - tilt)).toFixed(1)}px + ${(cy * tilt).toFixed(2)}%)`
     const side = paneSide(tilt)
     scene.querySelectorAll<HTMLElement>('[data-pane]').forEach((el) => {
       el.style.boxShadow = side
@@ -347,7 +353,7 @@ export default function HeroLayers({ alignRef }: { alignRef?: RefObject<HTMLElem
     scene.querySelectorAll<HTMLElement>('[data-i]').forEach((el) => {
       const i = Number(el.dataset.i)
       const z = Number(el.dataset.z)
-      el.style.transform = `translateZ(${((i - MIDDLE) * GAP + z) * lift}px)`
+      el.style.transform = `translateZ(${((i - MIDDLE) * GAP + z) * lift * depthScale}px)`
       el.style.opacity = String(i === 0 ? 1 : smooth(0.18 + 0.07 * (i - 1), 0.38 + 0.07 * (i - 1), p))
     })
     const end = smooth(0.85, 0.98, p)
@@ -368,10 +374,14 @@ export default function HeroLayers({ alignRef }: { alignRef?: RefObject<HTMLElem
       m.style.opacity = String(end)
     })
   }
-  const progress = (y: number) => Math.min(1, Math.max(0, y / (HERO_SCROLL * 0.8)))
+  const progress = (y: number) => {
+    const wide = window.matchMedia('(min-width: 1024px)').matches
+    const distance = wide ? y / (HERO_SCROLL * 0.8) : (80 - (figureRef.current?.getBoundingClientRect().top ?? 80)) / 600
+    return Math.min(1, Math.max(0, distance))
+  }
 
   useMotionValueEvent(scrollY, 'change', (y) => apply(progress(y)))
-  useEffect(() => {
+  useLayoutEffect(() => {
     apply(progress(scrollY.get()))
     const again = () => apply(progress(scrollY.get()))
     window.addEventListener('resize', again)
@@ -385,21 +395,28 @@ export default function HeroLayers({ alignRef }: { alignRef?: RefObject<HTMLElem
   // The same HTML on the server and in the browser (the server does not know the motion setting): CSS picks the
   // still or the scene.
   return (
-    <figure className="relative">
-      {/* Phones and reduced motion: the finished stack as a still. */}
+    <figure ref={figureRef} className="relative motion-safe:max-lg:h-[calc(max(65svh,240px)+680px)]">
+      <div className="motion-safe:max-lg:sticky motion-safe:max-lg:top-20">
+      <div className="relative h-[65svh] min-h-[240px] lg:h-[calc(100dvh-190px)] lg:min-h-[560px]">
+      {/* Reduced motion and failed scene data retain the finished still. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        data-hero-still
         src={`${basePath}/data/hinwil-road-noise.webp`}
         alt={t.hero.layersAlt}
         width={1468}
         height={1518}
-        className="w-full h-auto lg:motion-safe:hidden"
+        fetchPriority="high"
+        className={`absolute inset-0 w-full h-full object-contain ${loadError && !data ? '' : 'motion-safe:hidden'}`}
       />
-      <div
+      <motion.div
         ref={stageRef}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: data ? 1 : 0 }}
+        transition={{ duration: 0.4 }}
         role="img"
         aria-label={t.hero.layersAlt}
-        className="relative hidden lg:motion-safe:block h-[calc(100dvh-190px)] min-h-[560px]"
+        className={`absolute inset-0 ${data ? 'hidden motion-safe:block' : 'hidden'}`}
         style={{ perspective: '1800px', perspectiveOrigin: '50% 45%' }}
       >
         <div
@@ -429,8 +446,13 @@ export default function HeroLayers({ alignRef }: { alignRef?: RefObject<HTMLElem
             </div>
           ))}
         </div>
+      </motion.div>
       </div>
       <figcaption className="mt-3 text-xs text-ink/55 text-center lg:text-left">{t.hero.layersCaption}</figcaption>
+      </div>
+      <noscript>
+        <style>{'[data-hero-still] { display: block !important; }'}</style>
+      </noscript>
     </figure>
   )
 }

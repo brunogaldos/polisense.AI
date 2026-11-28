@@ -21,9 +21,9 @@ const en = {
     secondary: 'How it works',
     layers: ['Search area', 'Infrastructure and Roads', 'Road noise by day', 'Homes', 'Homes above 60 dB by day'],
     layersAlt:
-      'Isometric stack of map layers for a parcel in Hinwil, Switzerland: the 1 km search area, infrastructure and roads, road noise by day, homes, and the 14 homes above 60 dB by day. It starts as a map seen from above and spreads apart as the page scrolls.',
+      'Isometric stack of map layers for a parcel in Hinwil, Switzerland: the 1 km search area, infrastructure and roads, road noise by day, homes, and the 11 homes above 60 dB by day. It starts as a map seen from above and spreads apart as the page scrolls.',
     layersCaption:
-      'Hinwil, Switzerland. 14 of 121 homes have road noise above 60 dB by day (FOEN noise model). Homes: Federal Statistical Office. Streets and buildings: © OpenStreetMap contributors (ODbL).',
+      'Hinwil, Switzerland. 11 of 121 homes have road noise above 60 dB by day (FOEN noise model). Homes: Federal Statistical Office. Streets and buildings: © OpenStreetMap contributors (ODbL).',
     stats: [
       { value: '~30 min', label: 'per analysis, down from 3.5-4 hours' },
       { value: '196 → 41', label: 'water sites screened, then shortlisted' },
@@ -210,9 +210,9 @@ const es: typeof en = {
     secondary: 'Cómo funciona',
     layers: ['Área de búsqueda', 'Infraestructura y vías', 'Ruido vial de día', 'Viviendas', 'Viviendas con más de 60 dB de día'],
     layersAlt:
-      'Pila isométrica de capas de mapa de una parcela en Hinwil, Suiza: el área de búsqueda de 1 km, la infraestructura y las vías, el ruido vial de día, las viviendas y las 14 viviendas con más de 60 dB de día. Empieza como un mapa visto desde arriba y se separa al desplazar la página.',
+      'Pila isométrica de capas de mapa de una parcela en Hinwil, Suiza: el área de búsqueda de 1 km, la infraestructura y las vías, el ruido vial de día, las viviendas y las 11 viviendas con más de 60 dB de día. Empieza como un mapa visto desde arriba y se separa al desplazar la página.',
     layersCaption:
-      'Hinwil, Suiza. 14 de 121 viviendas tienen ruido vial de más de 60 dB de día (modelo de ruido de la FOEN). Viviendas: Oficina Federal de Estadística. Calles y edificios: © colaboradores de OpenStreetMap (ODbL).',
+      'Hinwil, Suiza. 11 de 121 viviendas tienen ruido vial de más de 60 dB de día (modelo de ruido de la FOEN). Viviendas: Oficina Federal de Estadística. Calles y edificios: © colaboradores de OpenStreetMap (ODbL).',
     stats: [
       { value: '~30 min', label: 'por análisis, antes 3,5-4 horas' },
       { value: '196 → 41', label: 'sitios de agua evaluados y preseleccionados' },
