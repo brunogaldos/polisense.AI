@@ -19,11 +19,11 @@ const en = {
       'Polisense turns satellite, climate, infrastructure and regulatory data into ranked, explainable answers, in hours instead of months.',
     bookDemo: 'Book a demo',
     secondary: 'How it works',
-    layers: ['Terrain', 'Water', 'Infrastructure', 'Constraints', 'Ranked result'],
-    priority: 'Priority {n}',
+    layers: ['Search area', 'Infrastructure and Roads', 'Road noise by day', 'Homes', 'Homes above 60 dB by day'],
     layersAlt:
-      'Isometric stack of map layers for Arequipa, Peru: terrain, the Chili river, the road network, constraints and a ranked result, which spread apart as the page scrolls.',
-    layersCaption: 'Arequipa, Peru. Streets and river from OpenStreetMap; scores are illustrative.',
+      'Isometric stack of map layers for a parcel in Hinwil, Switzerland: the 1 km search area, infrastructure and roads, road noise by day, homes, and the 14 homes above 60 dB by day. It starts as a map seen from above and spreads apart as the page scrolls.',
+    layersCaption:
+      'Hinwil, Switzerland. 14 of 121 homes have road noise above 60 dB by day (FOEN noise model). Homes: Federal Statistical Office. Streets and buildings: © OpenStreetMap contributors (ODbL).',
     stats: [
       { value: '~30 min', label: 'per analysis, down from 3.5-4 hours' },
       { value: '196 → 41', label: 'water sites screened, then shortlisted' },
@@ -208,11 +208,11 @@ const es: typeof en = {
       'Polisense convierte datos satelitales, climáticos, de infraestructura y regulatorios en respuestas ordenadas y explicables, en horas y no meses.',
     bookDemo: 'Agendar una demo',
     secondary: 'Cómo funciona',
-    layers: ['Terreno', 'Agua', 'Infraestructura', 'Restricciones', 'Resultado ordenado'],
-    priority: 'Prioridad {n}',
+    layers: ['Área de búsqueda', 'Infraestructura y vías', 'Ruido vial de día', 'Viviendas', 'Viviendas con más de 60 dB de día'],
     layersAlt:
-      'Pila isométrica de capas de mapa de Arequipa, Perú: terreno, el río Chili, la red vial, restricciones y un resultado ordenado, que se separan al desplazar la página.',
-    layersCaption: 'Arequipa, Perú. Calles y río de OpenStreetMap; los puntajes son ilustrativos.',
+      'Pila isométrica de capas de mapa de una parcela en Hinwil, Suiza: el área de búsqueda de 1 km, la infraestructura y las vías, el ruido vial de día, las viviendas y las 14 viviendas con más de 60 dB de día. Empieza como un mapa visto desde arriba y se separa al desplazar la página.',
+    layersCaption:
+      'Hinwil, Suiza. 14 de 121 viviendas tienen ruido vial de más de 60 dB de día (modelo de ruido de la FOEN). Viviendas: Oficina Federal de Estadística. Calles y edificios: © colaboradores de OpenStreetMap (ODbL).',
     stats: [
       { value: '~30 min', label: 'por análisis, antes 3,5-4 horas' },
       { value: '196 → 41', label: 'sitios de agua evaluados y preseleccionados' },
