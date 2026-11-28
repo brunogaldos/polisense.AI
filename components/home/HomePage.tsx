@@ -40,18 +40,16 @@ export default function HomePage({ screening }: { screening: ScreeningMapData })
         <section className="relative min-h-[100dvh] flex items-center overflow-clip lg:motion-safe:min-h-[calc(100dvh+900px)] lg:motion-safe:items-start">
           <div className="w-full lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:min-h-[100dvh] lg:motion-safe:flex lg:motion-safe:items-center">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 grid lg:grid-cols-[2fr_3fr] gap-8 sm:gap-12 items-center w-full">
-              <motion.div
+              <div
                 ref={heroTextRef}
-                initial={{ opacity: 0, x: -30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                data-hero-enter="copy"
                 className="space-y-7 z-10"
               >
                 <a
                   href="https://www.globalcovenantofmayors.org/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 font-mono text-xs text-accent hover:text-ink transition-colors duration-200"
+                  className="inline-flex min-h-11 items-center gap-2 font-mono text-xs text-accent hover:text-ink transition-colors duration-200"
                 >
                   <span className="h-px w-6 bg-current" aria-hidden />
                   {t.hero.badge}
@@ -76,22 +74,20 @@ export default function HomePage({ screening }: { screening: ScreeningMapData })
                   </button>
                   <a
                     href="#how"
-                    className="font-medium text-ink underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink transition-colors duration-200"
+                    className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink transition-colors duration-200"
                   >
                     {t.hero.secondary}
                   </a>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Isometric map layers that spread apart on scroll */}
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: 0.25 }}
+              <div
+                data-hero-enter="map"
                 className="relative lg:mr-[-4vw]"
               >
                 <HeroLayers alignRef={heroTextRef} />
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
@@ -125,13 +121,13 @@ export default function HomePage({ screening }: { screening: ScreeningMapData })
               </p>
             </motion.div>
 
-            <dl className="lg:pt-2">
+            <div className="lg:pt-2">
               <div className="grid grid-cols-[1fr_auto_1fr] gap-4 pb-3 mb-2 border-b border-line text-sm font-medium">
                 <span className="text-ink/55">{t.problem.withoutTitle}</span>
                 <span aria-hidden />
                 <span className="text-accent">{t.problem.withTitle}</span>
               </div>
-              {t.problem.compare.map((row, index) => (
+              <dl>{t.problem.compare.map((row, index) => (
                 <motion.div
                   key={row.label}
                   {...reveal(index * 0.08)}
@@ -147,8 +143,8 @@ export default function HomePage({ screening }: { screening: ScreeningMapData })
                     <span className="block text-sm text-ink/60 mt-1">{row.label}</span>
                   </dd>
                 </motion.div>
-              ))}
-            </dl>
+              ))}</dl>
+            </div>
           </div>
         </section>
 
@@ -169,7 +165,7 @@ export default function HomePage({ screening }: { screening: ScreeningMapData })
               </motion.h2>
               <Link
                 href="/products/"
-                className="shrink-0 inline-flex items-center gap-1.5 font-medium text-ink hover:text-accent transition-colors duration-200"
+                className="shrink-0 inline-flex min-h-11 items-center gap-1.5 font-medium text-ink hover:text-accent transition-colors duration-200"
               >
                 {t.productsSection.viewAll}
                 <ArrowRight size={16} />

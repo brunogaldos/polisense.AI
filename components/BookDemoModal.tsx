@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Mail, Building2, CheckCircle } from 'lucide-react'
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
@@ -33,6 +33,27 @@ export default function BookDemoModal({ isOpen, onClose }: BookDemoModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState('')
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const previous = document.activeElement as HTMLElement | null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    dialogRef.current?.focus({ preventScroll: true })
+    return () => {
+      document.body.style.overflow = overflow
+      const menuButton = document.querySelector<HTMLElement>('nav button[aria-expanded]')
+      // The phone menu may finish unmounting after the dialog has closed.
+      const fromMenu = previous?.closest('nav') || previous === document.body || !previous?.isConnected
+      const target = fromMenu && menuButton?.getClientRects().length ? menuButton : previous
+      target?.focus({ preventScroll: true })
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (isSuccess) dialogRef.current?.focus({ preventScroll: true })
+  }, [isSuccess])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -117,25 +138,43 @@ export default function BookDemoModal({ isOpen, onClose }: BookDemoModalProps) {
 
           {/* Modal */}
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="demo-title"
+            aria-describedby="demo-description"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') { event.preventDefault(); handleClose() }
+              if (event.key !== 'Tab') return
+              const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')
+              const first = controls[0]
+              const last = controls[controls.length - 1]
+              if (event.shiftKey && (document.activeElement === first || document.activeElement === event.currentTarget)) {
+                event.preventDefault(); last?.focus()
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault(); first?.focus()
+              }
+            }}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md bg-surface rounded-2xl shadow-2xl border border-line overflow-hidden"
+            className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface rounded-2xl shadow-2xl border border-line"
           >
             {/* Close button */}
             <button
               onClick={handleClose}
               disabled={isSubmitting}
               aria-label="Close"
-              className="absolute top-4 right-4 p-2 text-ink/50 hover:text-ink hover:bg-canvas rounded-full transition-all duration-200 disabled:opacity-50"
+              className="absolute top-4 right-4 min-h-11 min-w-11 flex items-center justify-center p-2 text-ink/70 hover:text-ink hover:bg-canvas rounded-full transition-all duration-200 disabled:opacity-50"
             >
               <X size={20} />
             </button>
 
             {/* Success State */}
             {isSuccess ? (
-              <div className="p-8 text-center">
+              <div role="status" className="p-8 text-center">
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
@@ -144,10 +183,10 @@ export default function BookDemoModal({ isOpen, onClose }: BookDemoModalProps) {
                 >
                   <CheckCircle className="text-canvas" size={32} />
                 </motion.div>
-                <h3 className="text-2xl font-bold text-ink mb-2">
+                <h3 id="demo-title" className="text-2xl font-bold text-ink mb-2">
                   {t.demoModal.successTitle}
                 </h3>
-                <p className="text-ink/70">
+                <p id="demo-description" className="text-ink/70">
                   {t.demoModal.successDescription}
                 </p>
               </div>
@@ -155,10 +194,10 @@ export default function BookDemoModal({ isOpen, onClose }: BookDemoModalProps) {
               <>
                 {/* Header */}
                 <div className="p-6 pb-4 border-b border-line">
-                  <h2 className="text-2xl font-bold text-ink mb-2">
+                  <h2 id="demo-title" className="text-2xl font-bold text-ink mb-2 pr-12">
                     {t.demoModal.title}
                   </h2>
-                  <p className="text-ink/70">
+                  <p id="demo-description" className="text-ink/70">
                     {t.demoModal.description}
                   </p>
                 </div>
@@ -206,6 +245,7 @@ export default function BookDemoModal({ isOpen, onClose }: BookDemoModalProps) {
                   {/* Error Message */}
                   {error && (
                     <motion.div
+                      role="alert"
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="p-3 bg-red-500/10 border border-red-400/30 rounded-lg text-red-300 text-sm"

@@ -14,7 +14,7 @@ interface HeaderProps {
   onGetStarted: () => void
 }
 
-const linkBase = 'transition-colors duration-200'
+const linkBase = 'inline-flex min-h-11 min-w-11 items-center transition-colors duration-200'
 const linkIdle = 'text-ink/70 hover:text-ink'
 const linkActive = 'text-ink font-medium'
 
@@ -84,7 +84,7 @@ export default function Header({ onGetStarted }: HeaderProps) {
         className="fixed top-0 w-full bg-surface/90 backdrop-blur-md border-b border-line z-50"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 sm:gap-3">
+          <Link href="/" className="flex min-h-11 items-center gap-2 sm:gap-3">
             <img
               src={`${basePath}/polisense_logo.svg`}
               alt=""
@@ -101,7 +101,7 @@ export default function Header({ onGetStarted }: HeaderProps) {
             <LanguageSwitcher />
             <button
               onClick={onGetStarted}
-              className="px-5 py-2 bg-accent text-canvas rounded-full hover:bg-accent-strong active:scale-[0.98] transition-all duration-200"
+              className="min-h-11 px-5 py-2 bg-accent text-canvas rounded-full hover:bg-accent-strong active:scale-[0.98] transition-all duration-200"
             >
               {t.nav.getStarted}
             </button>
@@ -110,7 +110,7 @@ export default function Header({ onGetStarted }: HeaderProps) {
           {/* Mobile hamburger button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 text-ink/70 hover:text-ink transition-colors"
+            className="md:hidden min-h-11 min-w-11 flex items-center justify-center p-2 text-ink/70 hover:text-ink transition-colors"
             aria-label={t.nav.toggleMenu}
             aria-expanded={isMobileMenuOpen}
           >
@@ -133,7 +133,7 @@ export default function Header({ onGetStarted }: HeaderProps) {
                 <LanguageSwitcher className="w-fit" />
                 <button
                   onClick={() => { onGetStarted(); closeMobileMenu(); }}
-                  className="px-5 py-2 bg-accent text-canvas rounded-full hover:bg-accent-strong transition-all duration-200 w-fit"
+                  className="min-h-11 px-5 py-2 bg-accent text-canvas rounded-full hover:bg-accent-strong transition-all duration-200 w-fit"
                 >
                   {t.nav.getStarted}
                 </button>
