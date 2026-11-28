@@ -1,7 +1,7 @@
 const { onDocumentCreated } = require('firebase-functions/v2/firestore')
-const { defineString, defineSecret } = require('firebase-functions/params')
+const { defineString } = require('firebase-functions/params')
 const logger = require('firebase-functions/logger')
-const nodemailer = require('nodemailer')
+const { MAILER, sendWithGmailApi } = require('./gmail')
 
 // Where demo notifications land, and the account they are sent through.
 // Configurable so neither needs a code edit to change.
@@ -11,9 +11,8 @@ const NOTIFY_EMAIL = defineString('NOTIFY_EMAIL', {
 })
 const SMTP_USER = defineString('SMTP_USER', {
   default: 'tech@polisenseai.com',
-  description: 'Gmail/Workspace account used to send notifications',
+  description: 'Workspace account the notifications are sent as (through the Gmail API, see gmail.js)',
 })
-const SMTP_PASSWORD = defineSecret('SMTP_PASSWORD')
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -30,7 +29,7 @@ function escapeHtml(value) {
 // its resolved config; sending here keeps the credentials and the failure modes
 // somewhere we can actually log.
 exports.onDemoRequestCreated = onDocumentCreated(
-  { document: 'demo-requests/{requestId}', secrets: [SMTP_PASSWORD] },
+  { document: 'demo-requests/{requestId}', serviceAccount: MAILER },
   async (event) => {
     const snapshot = event.data
     if (!snapshot) {
@@ -41,17 +40,9 @@ exports.onDemoRequestCreated = onDocumentCreated(
     const { email, company } = snapshot.data()
     const requestId = event.params.requestId
 
-    const transport = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: { user: SMTP_USER.value(), pass: SMTP_PASSWORD.value() },
-    })
-
-    // Gmail rewrites "from" to the authenticated account regardless, so send as
-    // ourselves and put the requester in replyTo — sending as the visitor would
-    // fail SPF/DKIM for their domain and land the mail in spam.
-    const info = await transport.sendMail({
+    // Send as ourselves and put the requester in replyTo — sending as the visitor
+    // would fail SPF/DKIM for their domain and land the mail in spam.
+    const sent = await sendWithGmailApi(SMTP_USER.value(), {
       from: `Polisense Website <${SMTP_USER.value()}>`,
       to: NOTIFY_EMAIL.value(),
       replyTo: email,
@@ -78,10 +69,9 @@ exports.onDemoRequestCreated = onDocumentCreated(
     logger.info('Demo request notification sent', {
       requestId,
       company,
-      messageId: info.messageId,
-      accepted: info.accepted,
-      rejected: info.rejected,
-      response: info.response,
+      gmailId: sent.id,
+      threadId: sent.threadId,
+      to: NOTIFY_EMAIL.value(),
     })
   }
 )
