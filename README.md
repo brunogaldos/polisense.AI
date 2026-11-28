@@ -117,13 +117,13 @@ BookDemoModal.tsx
                                                   ┌─ firestore.rules validates shape
   └─> addDoc("demo-requests") ────────────────────┤
                                                   └─> onDemoRequestCreated (Cloud Function)
-                                                        └─> nodemailer ─> Gmail SMTP
+                                                        └─> functions/gmail.js ─> Gmail API
                                                               └─> info@polisenseai.com
 ```
 
 1. **`components/BookDemoModal.tsx`** writes `{ email, company, timestamp, status }` to the `demo-requests` collection.
 2. **`firestore.rules`** allows the create only if the payload matches that exact shape. Reads, updates and deletes are denied to all clients — review submissions in the Firebase console, which bypasses rules.
-3. **`functions/index.js`** (`onDemoRequestCreated`, Node 22, `us-central1`) fires on the new document and emails a notification.
+3. **`functions/index.js`** (`onDemoRequestCreated`, Node 22, `us-central1`) fires on the new document and emails a notification through **`functions/gmail.js`** (the Gmail API, see below).
 4. The mail is sent **from** `SMTP_USER` with the requester in `replyTo`, so you can reply straight to them. It is deliberately not sent *as* the visitor — that would fail SPF/DKIM for their domain and land in spam.
 
 The modal races the write against a **15 s timeout**. Firestore's `addDoc` only settles once the server acknowledges the write, and it never rejects while the client is offline — without the timeout a blocked request leaves the form spinning forever with no error.
@@ -148,13 +148,24 @@ firebase deploy --only functions         # the notification function
 firebase deploy                          # both
 ```
 
-The SMTP password lives in **Google Secret Manager**, never in the repo:
+The function needs **no password and no key**. It runs as the service account
+`demo-mailer@landing-page-polisense.iam.gserviceaccount.com`, which sends as `SMTP_USER` through the Gmail API:
+
+- `demo-mailer` has `roles/iam.serviceAccountTokenCreator` on itself, so it can sign its own token request (IAM Credentials `signJwt`; no key file). Because Firebase also runs the Firestore trigger as the function's account, it has `roles/eventarc.eventReceiver` on the project and `roles/run.invoker` on this function only. It has no other roles.
+- A Workspace super admin gave its client ID **domain-wide delegation** for the one scope `https://www.googleapis.com/auth/gmail.send` (admin.google.com → Security → Access and data control → API controls → Domain-wide delegation). It can send mail as a polisenseai.com user and cannot read any mailbox.
+- The Gmail API (`gmail.googleapis.com`) is enabled in the project.
+
+A change of the `SMTP_USER` account's password does **not** stop the mail. (Until November 2026 the function signed in to Gmail SMTP with an app password; Google revokes those on every password change, and the mails stopped silently from 16 October to 28 November 2026. The old secret `SMTP_PASSWORD` is kept but no longer used.)
+
+If the mail stops: a `Gmail API, token: 401 unauthorized_client` error means the delegation entry is missing or has another scope; a `signJwt` 403 means `demo-mailer` lost its token-creator binding on itself.
+
+When a function stops using a secret, `firebase deploy` keeps the old secret reference on the function. If the account cannot read that secret, the new revision fails with `Permission denied on secret`. Remove the reference (it was done this way on 28 November 2026):
 
 ```bash
-firebase functions:secrets:set SMTP_PASSWORD
+curl -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" -H 'Content-Type: application/json' \
+  'https://cloudfunctions.googleapis.com/v2/projects/landing-page-polisense/locations/us-central1/functions/onDemoRequestCreated?updateMask=serviceConfig.secretEnvironmentVariables' \
+  -d '{"serviceConfig":{"secretEnvironmentVariables":[]}}'
 ```
-
-It is a Google Workspace **app password** (requires 2-Step Verification on the sending account), declared via `defineSecret` in `functions/index.js`. The deploy grants the runtime service account `secretAccessor` automatically.
 
 Check whether it is working:
 
@@ -162,7 +173,7 @@ Check whether it is working:
 firebase functions:log --only onDemoRequestCreated
 ```
 
-A successful send logs `messageId`, `accepted` and `rejected`. Note that Cloud Logging ingestion can lag several minutes — an empty tail right after a deploy is usually lag, not failure.
+A successful send logs `Demo request notification sent` with `gmailId` and `threadId`. Note that Cloud Logging ingestion can lag several minutes — an empty tail right after a deploy is usually lag, not failure.
 
 ## Gotchas
 
