@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
@@ -24,6 +24,7 @@ const reveal = (delay = 0) => ({
 
 export default function HomePage({ screening }: { screening: ScreeningMapData }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const heroTextRef = useRef<HTMLDivElement>(null)
   const { t, language } = useLanguage()
   const featured = products.filter((product) => product.featured)
   const others = products.filter((product) => !product.featured)
@@ -34,59 +35,64 @@ export default function HomePage({ screening }: { screening: ScreeningMapData })
 
       <main id="main">
         {/* Hero: eyebrow, headline, subtext, CTAs. Nothing else. */}
-        <section className="relative min-h-[100dvh] flex items-center overflow-clip">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 grid lg:grid-cols-[2fr_3fr] gap-8 sm:gap-12 items-center w-full">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-7 z-10"
-            >
-              <a
-                href="https://www.globalcovenantofmayors.org/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 font-mono text-xs text-accent hover:text-ink transition-colors duration-200"
+        {/* On wide screens (no reduced motion) the hero stays pinned for HERO_SCROLL (900 px) of scroll while the
+            stack explodes; the 900 in the class names must match it. */}
+        <section className="relative min-h-[100dvh] flex items-center overflow-clip lg:motion-safe:min-h-[calc(100dvh+900px)] lg:motion-safe:items-start">
+          <div className="w-full lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:min-h-[100dvh] lg:motion-safe:flex lg:motion-safe:items-center">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 grid lg:grid-cols-[2fr_3fr] gap-8 sm:gap-12 items-center w-full">
+              <motion.div
+                ref={heroTextRef}
+                initial={{ opacity: 0, x: -30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-7 z-10"
               >
-                <span className="h-px w-6 bg-current" aria-hidden />
-                {t.hero.badge}
-              </a>
-
-              <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl text-ink">
-                {t.hero.title}{' '}
-                <span className="text-accent">{t.hero.titleHighlight}</span>
-              </h1>
-
-              <p className="text-lg text-ink/70 max-w-[32rem] leading-relaxed">
-                {t.hero.description}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-x-7 gap-y-4 pt-2">
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="group px-7 py-3.5 bg-accent text-canvas rounded-full font-medium flex items-center gap-2 shadow-[0_6px_20px_-6px_rgba(127,179,204,0.35)] hover:bg-accent-strong active:scale-[0.98] transition-all duration-200"
-                >
-                  {t.hero.bookDemo}
-                  <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform duration-200" />
-                </button>
                 <a
-                  href="#how"
-                  className="font-medium text-ink underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink transition-colors duration-200"
+                  href="https://www.globalcovenantofmayors.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 font-mono text-xs text-accent hover:text-ink transition-colors duration-200"
                 >
-                  {t.hero.secondary}
+                  <span className="h-px w-6 bg-current" aria-hidden />
+                  {t.hero.badge}
                 </a>
-              </div>
-            </motion.div>
 
-            {/* Isometric map layers that spread apart on scroll */}
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 0.25 }}
-              className="relative lg:mr-[-4vw]"
-            >
-              <HeroLayers data={screening} />
-            </motion.div>
+                <h1 className="text-[2.6rem] leading-[1.05] md:text-6xl text-ink">
+                  {t.hero.title}{' '}
+                  <span className="text-accent">{t.hero.titleHighlight}</span>
+                </h1>
+
+                <p className="text-lg text-ink/70 max-w-[32rem] leading-relaxed">
+                  {t.hero.description}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-7 gap-y-4 pt-2">
+                  <button
+                    onClick={() => setIsModalOpen(true)}
+                    className="group px-7 py-3.5 bg-accent text-canvas rounded-full font-medium flex items-center gap-2 shadow-[0_6px_20px_-6px_rgba(127,179,204,0.35)] hover:bg-accent-strong active:scale-[0.98] transition-all duration-200"
+                  >
+                    {t.hero.bookDemo}
+                    <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform duration-200" />
+                  </button>
+                  <a
+                    href="#how"
+                    className="font-medium text-ink underline decoration-ink/25 underline-offset-[6px] hover:decoration-ink transition-colors duration-200"
+                  >
+                    {t.hero.secondary}
+                  </a>
+                </div>
+              </motion.div>
+
+              {/* Isometric map layers that spread apart on scroll */}
+              <motion.div
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.6, delay: 0.25 }}
+                className="relative lg:mr-[-4vw]"
+              >
+                <HeroLayers alignRef={heroTextRef} />
+              </motion.div>
+            </div>
           </div>
         </section>
 
