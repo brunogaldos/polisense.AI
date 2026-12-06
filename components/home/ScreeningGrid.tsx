@@ -1,15 +1,19 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import type { ScreeningMapData } from '@/lib/geo/screeningMap'
 import { useLanguage } from '@/lib/i18n/context'
+import type { ScreeningScene } from './screeningScene'
 
 // Ask -> Analyze -> Act, told on a real map of central Arequipa as the reader
 // scrolls: the study area is drawn over the city, cells along the Chili river
 // and around the historic centre drop out, the rest are scored, and the top
 // candidates are ranked. Streets and river are OpenStreetMap data; boundary,
 // exclusion radius and scores are illustrative, and the caption says so.
+// When it animates, a WebGL paper model with the real relief (screeningScene.ts)
+// draws the steps; MapFigure stays for reduced motion, no JavaScript and no fast
+// WebGL.
 
 type Phase = 0 | 1 | 2
 
@@ -158,6 +162,52 @@ export default function ScreeningGrid({ data, title }: { data: ScreeningMapData;
   })
 
   const phase: Phase = reduce ? 2 : scrollPhase
+
+  // Three.js loads when the browser is idle after the page load: the textures take about 100 ms of main thread,
+  // which would be a long frame in the middle of a scroll.
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const pointsRef = useRef<HTMLDivElement>(null)
+  const [scene, setScene] = useState<ScreeningScene | null>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (reduce !== false || !canvas) return
+    let live = true
+    let mounted: ScreeningScene | null = null
+    // The map text and the rank chips are HTML (sharp at any angle), moved to the points of the scene.
+    const placePoints = (points: Record<string, { x: number; y: number }>) => {
+      for (const [key, pt] of Object.entries(points)) {
+        const el = pointsRef.current?.querySelector<HTMLElement>(`[data-pt="${key}"]`)
+        if (el) {
+          el.style.left = `${pt.x}px`
+          el.style.top = `${pt.y}px`
+        }
+      }
+    }
+    const start = () =>
+      import('./screeningScene')
+        .then((m) => m.mountScreening(canvas, data, placePoints))
+        .then((s) => {
+          mounted = s
+          if (live) setScene(s)
+          else s.dispose()
+        })
+        .catch((e) => console.error('Screening scene failed, showing the map', e))
+    // Safari has no requestIdleCallback.
+    const idle = 'requestIdleCallback' in window
+    const id = idle ? requestIdleCallback(start, { timeout: 4000 }) : window.setTimeout(start, 1500)
+    return () => {
+      live = false
+      if (idle) cancelIdleCallback(id)
+      else clearTimeout(id)
+      mounted?.dispose()
+      setScene(null)
+    }
+  }, [reduce, data])
+
+  useEffect(() => {
+    scene?.setPhase(phase)
+  }, [scene, phase])
+
   const readout = [
     t.how.readout.cells.replace('{n}', String(data.counts.total)),
     t.how.readout.excluded.replace('{n}', String(data.counts.excluded)),
@@ -190,8 +240,49 @@ export default function ScreeningGrid({ data, title }: { data: ScreeningMapData;
           </div>
 
           <figure>
-            <div className="rounded-2xl border border-line overflow-hidden shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
-              <MapFigure data={data} phase={phase} />
+            <div className="relative rounded-2xl border border-line overflow-hidden shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
+              <div className={scene ? 'invisible' : ''}>
+                <MapFigure data={data} phase={phase} />
+              </div>
+              {/* Always in the HTML, so the server and the browser agree; it stays empty under reduced motion. */}
+              <canvas
+                ref={canvasRef}
+                role={scene ? 'img' : undefined}
+                aria-label={scene ? t.how.mapAlt : undefined}
+                aria-hidden={scene ? undefined : true}
+                className="absolute inset-0 w-full h-full"
+              />
+              {scene && (
+                <div ref={pointsRef} aria-hidden className="absolute inset-0 pointer-events-none font-mono">
+                  <span data-pt="river" className="absolute -translate-y-1/2 whitespace-nowrap text-xs text-[#8FBDD3]">
+                    {t.how.mapLabels.river}
+                  </span>
+                  <span
+                    data-pt="centre"
+                    className={`absolute -translate-x-1/2 -translate-y-full whitespace-nowrap text-xs transition-colors duration-500 ${phase === 0 ? 'text-ink/45' : 'text-ink/80'}`}
+                  >
+                    {t.how.mapLabels.centre}
+                  </span>
+                  <span data-pt="km" className="absolute -translate-y-1/2 whitespace-nowrap text-[11px] text-ink/75">
+                    {data.scaleBar.km} km
+                  </span>
+                  <span className="absolute left-3.5 top-3.5 rounded-lg bg-[#0F1623]/85 px-3 py-1.5 text-xs leading-4 text-ink">
+                    {t.how.mapLabels.place}
+                    <br />
+                    <span className="text-[11px] text-ink/60">16.40°S 71.54°W</span>
+                  </span>
+                  <span className="absolute bottom-3 right-3.5 text-[10px] text-ink/50">© OpenStreetMap contributors</span>
+                  {Array.from({ length: data.counts.top }, (_, i) => (
+                    <span
+                      key={i}
+                      data-pt={`rank${i + 1}`}
+                      className={`absolute -translate-x-1/2 -translate-y-full rounded-md bg-[#F4F8FB] px-1.5 text-[13px] font-semibold leading-5 text-canvas transition-opacity duration-500 ${phase === 2 ? 'opacity-100' : 'opacity-0'}`}
+                    >
+                      {i + 1}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 font-mono text-xs text-ink/65">
               <span className="text-ink/85">{readout[phase]}</span>

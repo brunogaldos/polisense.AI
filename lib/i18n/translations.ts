@@ -54,7 +54,7 @@ const en = {
       excluded: '{n} cells excluded: river corridor and historic centre',
       ranked: 'Top {n} candidates ranked',
     },
-    caption: 'Real Arequipa streets and river (OpenStreetMap). Scores are illustrative.',
+    caption: 'Real Arequipa streets and river (OpenStreetMap). Terrain: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA). Scores are illustrative.',
     mapAlt:
       'Map of central Arequipa, Peru, with a grid of candidate cells over the city. Cells along the Chili river and around the historic centre are excluded, the rest are scored, and the top five are ranked.',
     mapLabels: {
@@ -243,7 +243,7 @@ const es: typeof en = {
       excluded: '{n} celdas excluidas: cauce del río y centro histórico',
       ranked: 'Los {n} mejores candidatos ordenados',
     },
-    caption: 'Calles y río reales de Arequipa (OpenStreetMap). Los puntajes son ilustrativos.',
+    caption: 'Calles y río reales de Arequipa (OpenStreetMap). Relieve: Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionado bajo COPERNICUS por la UE y la ESA). Los puntajes son ilustrativos.',
     mapAlt:
       'Mapa del centro de Arequipa, Perú, con una grilla de celdas candidatas sobre la ciudad. Las celdas junto al río Chili y alrededor del centro histórico quedan excluidas, el resto recibe un puntaje y las cinco mejores se ordenan.',
     mapLabels: {
